@@ -1,0 +1,22 @@
+{
+  "name": "reddirector-skills",
+  "version": "1.0.0",
+  "description": "Evidence-first AI agent skills: verify physical products, buyer reviews, seller credibility, and price sanity before recommending.",
+  "author": {
+    "name": "Reddirector",
+    "url": "https://github.com/Reddirector/reddirectorskills"
+  },
+  "homepage": "https://github.com/Reddirector/reddirectorskills",
+  "repository": "https://github.com/Reddirector/reddirectorskills",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "productivity",
+    "product-verification",
+    "fake-reviews",
+    "shopping"
+  ],
+  "skills": [
+    "./skills/productivity/verified-product-finder"
+  ]
+}

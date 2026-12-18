@@ -1,0 +1,23 @@
+{
+  "name": "reddirector",
+  "owner": {
+    "name": "Reddirector",
+    "url": "https://github.com/Reddirector/reddirectorskills"
+  },
+  "description": "Reddirector's agent skills, packaged as an installable plugin across AI coding agents.",
+  "plugins": [
+    {
+      "name": "reddirector-skills",
+      "source": "./",
+      "version": "1.0.0",
+      "description": "Verified, evidence-first AI agent skills (starting with verified-product-finder).",
+      "category": "productivity",
+      "keywords": [
+        "skills",
+        "productivity",
+        "product-verification",
+        "research"
+      ]
+    }
+  ]
+}
