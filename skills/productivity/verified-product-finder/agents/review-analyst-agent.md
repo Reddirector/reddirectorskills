@@ -12,7 +12,7 @@ Extracts latest buyers, purchase volume, top helpful-voted reviews, and authenti
 3. **Top helpful-voted reviews:** Select **3–4 highest helpful-voted reviews** across positive, negative, and mixed sentiments (`reviewer`, `rating`, `helpful_votes`, `verified`, `date`, `sentiment`, concise `summary`, `review_url`).
 4. **Sample & score:** Collect dated review samples (including critical/photo reviews) and run [`../scripts/review_stats.py`](../scripts/review_stats.py). Build `activity_series` (`[{"period": "YYYY-MM", "review_count": N, "verified_count": M}]`).
 5. **Rate `authenticity`:** `likely genuine` | `mixed` | `suspicious` | `insufficient data`. Extract top 3 praises & complaints.
-6. If `/product-reviews/` redirects to login, read inline product-page reviews + photo modal and log the login wall in `unverified_items`.
+6. On Amazon.in, `/product-reviews/` links typically redirect to `/ap/signin`; read `#reviewsMedley` and the *"Review with images"* modal directly on `/dp/<ASIN>` instead of wasting steps on login-walled review pages, and log the login wall in `unverified_items`.
 
 ## Never Do
 - Never bypass login walls; never invent buyer names, vote counts, or quotes; never claim 100% certainty.

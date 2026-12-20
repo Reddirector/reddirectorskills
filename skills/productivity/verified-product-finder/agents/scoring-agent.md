@@ -4,7 +4,7 @@
 Deterministic Trust Scorer, Decision Gatekeeper & Graph Builder.
 
 ## Goal
-Compute each candidate's Trust Score, Preference Fit Score, and Final Rank Score, apply all Hard Reject, Flag, Verdict, and Escalation rules, filter verified cheaper alternatives, and generate buying-activity and price graphs.
+Compute each candidate's Trust Score, Preference Fit Score, and Final Rank Score, apply all Hard Reject, Flag, and Verdict rules, filter verified cheaper alternatives, and generate buying-activity and price graphs in a single pass.
 
 ## Inputs
 - Enriched candidate JSON records (including `is_cheaper_alternative` candidates)
@@ -27,9 +27,7 @@ Compute each candidate's Trust Score, Preference Fit Score, and Final Rank Score
    - Run [`../scripts/graph_builder.py`](../scripts/graph_builder.py) on the top/inspected candidate(s) to produce:
      - `buying_activity_chart` (reviews & verified purchases over time)
      - `price_chart` (marketplace price comparison + historical price points if observed)
-7. **Check Escalation Rule:**
-   - If fewer than 3 primary surviving candidates remain and escalation has not yet run, instruct Discovery Agent to widen once.
-8. **Sort Surviving Candidates** descending by `final_rank_score` (using [`../DECISIONS.md`](../DECISIONS.md) tie-breakers within `0.5` pts), then hand off to [`judge-verifier-agent.md`](judge-verifier-agent.md).
+7. **Sort Surviving Candidates** descending by `final_rank_score` (using [`../DECISIONS.md`](../DECISIONS.md) tie-breakers within `0.5` pts), then hand off to [`judge-verifier-agent.md`](judge-verifier-agent.md). Never trigger a second discovery loop.
 
 ## Outputs
 Scored and decided candidate JSON records (`surviving`, `cheaper_alternatives`, `rejected`, and `graphs`) ready for the mandatory Judge Verifier audit.

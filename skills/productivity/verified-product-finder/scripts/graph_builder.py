@@ -154,7 +154,12 @@ def build_all_graphs(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     review_findings = payload.get("review_findings") or {}
     purchase_signals = review_findings.get("purchase_signals") or {}
-    activity_series = payload.get("activity_series") or purchase_signals.get("activity_series") or []
+    activity_series = (
+        payload.get("activity_series")
+        or purchase_signals.get("activity_series")
+        or review_findings.get("activity_series")
+        or []
+    )
 
     price_findings = payload.get("price_findings") or {}
     compared_prices = payload.get("compared_prices") or price_findings.get("compared_prices") or []

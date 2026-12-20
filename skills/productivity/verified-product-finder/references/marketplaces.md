@@ -14,6 +14,7 @@ Default country: **India**. Only use the trusted marketplaces below (or verified
 - **Photo reviews:** Filter or check `"Reviews with images"` / `"Customer images"` gallery above the review list.
 - **Seller info:** Look under the Buy Box (`"Sold by <Seller Name> and Fulfilled by Amazon"` or `"Ships from Amazon"`). Click the seller name to view seller rating % and launch/account age (or storefront feedback history).
 - **Variant check:** Check the `"Colour"` / `"Size"` / `"Style"` selector and verify whether reviews are filtered by `"All formats"` vs `"Current format only"` (prevents variant-merge deception).
+- **Login-wall note:** Standalone `/product-reviews/` pages often redirect to `/ap/signin` without cookies. Read `#reviewsMedley` and the *"Review with images"* modal directly on `/dp/<ASIN>` instead.
 
 ### 2. Flipkart (`flipkart.com`)
 - **Verified-purchase badge:** Look for `"Certified Buyer"` with a checkmark next to the reviewer's name and city.

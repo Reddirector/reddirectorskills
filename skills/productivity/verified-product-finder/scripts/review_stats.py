@@ -68,6 +68,7 @@ def analyze_reviews(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
     if total == 0:
         return {
             "total_sampled": 0,
+            "dated_review_count": 0,
             "verified_purchase_pct": 0.0,
             "photo_review_pct": 0.0,
             "photo_review_count": 0,
@@ -116,6 +117,7 @@ def analyze_reviews(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
 
     return {
         "total_sampled": total,
+        "dated_review_count": len(parsed_dates),
         "verified_purchase_pct": round((verified_count / total) * 100, 1),
         "photo_review_pct": round((photo_count / total) * 100, 1),
         "photo_review_count": photo_count,
@@ -138,6 +140,7 @@ def _selftest() -> None:
     ]
     res = analyze_reviews(sample)
     assert res["total_sampled"] == 5
+    assert res["dated_review_count"] == 5
     assert res["verified_purchase_pct"] == 60.0
     assert res["photo_review_count"] == 1
     assert res["burst_7d_max_share"] == 0.6, f"Expected 0.6, got {res['burst_7d_max_share']}"

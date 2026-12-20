@@ -8,7 +8,7 @@ All reject, flag, verdict, tie-breaker, and run-cap rules in one place.
 | :--- | :--- |
 | **HR-1** | `rating_count == 0` OR zero readable buyer reviews. |
 | **HR-2** | `rating_count < 10` AND price `> 40%` below market median (`deviation_pct < -40`). |
-| **HR-3** | Review burst: `burst_7d_max_share > 0.50` (>50% of dated reviews within 7 days). |
+| **HR-3** | Review burst: `dated_review_count >= 10` AND `burst_7d_max_share > 0.50` (>50% of dated reviews within 7 days). |
 | **HR-4** | `seller_age_days < 90` AND `brand_authorized == false`. |
 | **HR-5** | Stock/AI-only images with `0` customer photos AND weak proof (`verified_purchase_pct < 20%` or `< 5` verified reviews). |
 | **HR-6** | Off-platform payment requested (external UPI, WhatsApp, direct bank transfer). |
