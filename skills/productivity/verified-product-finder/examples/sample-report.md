@@ -5,8 +5,8 @@
 ---
 
 ## Search Summary
-Searched 6 listings across Amazon.in, Flipkart, Croma, and official brand stores for a 20000mAh USB-C PD power bank (≥22.5W), plus 2 cheaper well-reviewed alternatives. Assumptions: Country = India (INR), hard budget ceiling = ₹2,500, must-have = 20000mAh + USB-C PD ≥22.5W.
-**Judge Cross-Verification:** `PASS` (8/8 benchmarks verified against visited URLs and deterministic scripts).
+Verified 3 products across Amazon.in and Flipkart for a 20000mAh USB-C PD power bank (≥22.5W). Filters: Country = India (INR), hard budget ceiling = ₹2,500, min rating = 4★ & above, must-have = 20000mAh + USB-C PD ≥22.5W. Excluded from prior runs: none.
+**Judge Cross-Verification:** `PASS` (7/7 benchmarks verified against visited URLs and deterministic scripts).
 
 ## Ranked Recommendations
 
@@ -89,3 +89,8 @@ Sources: [Amazon.in](https://www.amazon.in/dp/PLACEHOLDER01) | [Flipkart](https:
   - Pay **only** inside the official marketplace checkout (never via external UPI, WhatsApp, or bank transfer).
   - Confirm the **return/replacement window** on the checkout page and record an unboxing video.
   - Keep the **GST/tax invoice** for manufacturer warranty claims.
+
+## Seen Products (Excluded on Next Run)
+- `VoltCore Pro 20000mAh 22.5W Power Bank (Placeholder)` | `https://www.amazon.in/dp/PLACEHOLDER01` | `Highly Trusted`
+- `ChargeGrid 20K PD 30W (Placeholder)` | `https://www.flipkart.com/p/PLACEHOLDER02` | `Trusted with Caution`
+- `PocketJuice 20K 22.5W Slim (Placeholder)` | `https://www.flipkart.com/p/PLACEHOLDER-ALT1` | `Highly Trusted`

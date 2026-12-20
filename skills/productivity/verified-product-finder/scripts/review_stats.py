@@ -23,9 +23,11 @@ from typing import Any, Dict, List
 def _parse_date(date_str: Any) -> datetime | None:
     if not isinstance(date_str, str) or not date_str.strip():
         return None
-    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y"):
+    s = date_str.strip()
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d %B %Y", "%d %b %Y"):
         try:
-            return datetime.strptime(date_str.strip()[:10], fmt)
+            target = s[:10] if fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y") else s
+            return datetime.strptime(target, fmt)
         except ValueError:
             continue
     return None
@@ -73,6 +75,7 @@ def analyze_reviews(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
             "rating_distribution": {"5": 0.0, "4": 0.0, "3": 0.0, "2": 0.0, "1": 0.0},
             "burst_7d_max_share": 0.0,
             "duplicate_similarity_ratio": 0.0,
+            "activity_series": [],
         }
 
     verified_count = sum(1 for r in reviews if r.get("verified") is True)
@@ -83,7 +86,7 @@ def analyze_reviews(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
     star_counts: Counter[str] = Counter()
     for r in reviews:
         rating = r.get("rating")
-        if isinstance(rating, (int, float)) and 1 <= int(round(rating)) <= 5:
+        if not isinstance(rating, bool) and isinstance(rating, (int, float)) and 1 <= int(round(rating)) <= 5:
             star_counts[str(int(round(rating)))] += 1
 
     rated_total = sum(star_counts.values()) or total
@@ -92,7 +95,22 @@ def analyze_reviews(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
         for s in (5, 4, 3, 2, 1)
     }
 
-    parsed_dates = [d for d in (_parse_date(r.get("date")) for r in reviews) if d is not None]
+    parsed_dates = []
+    monthly: Dict[str, Dict[str, int]] = {}
+    for r in reviews:
+        d = _parse_date(r.get("date"))
+        if d is not None:
+            parsed_dates.append(d)
+            key = d.strftime("%Y-%m")
+            bucket = monthly.setdefault(key, {"review_count": 0, "verified_count": 0})
+            bucket["review_count"] += 1
+            if r.get("verified") is True:
+                bucket["verified_count"] += 1
+
+    activity_series = [
+        {"period": k, "review_count": monthly[k]["review_count"], "verified_count": monthly[k]["verified_count"]}
+        for k in sorted(monthly)
+    ]
     burst_share = compute_burst_7d_max_share(parsed_dates)
     dup_ratio = compute_duplicate_similarity_ratio(texts)
 
@@ -105,6 +123,7 @@ def analyze_reviews(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
         "rating_distribution": rating_dist,
         "burst_7d_max_share": burst_share,
         "duplicate_similarity_ratio": dup_ratio,
+        "activity_series": activity_series,
     }
 
 
@@ -115,13 +134,16 @@ def _selftest() -> None:
         {"date": "2026-10-02", "rating": 5, "verified": False, "has_photo": False, "text": "Best product ever, nice quality and fast delivery!"},
         {"date": "2026-10-03", "rating": 5, "verified": False, "has_photo": False, "text": "Best product ever, nice quality and fast delivery."},
         {"date": "2026-11-15", "rating": 3, "verified": True, "has_photo": False, "text": "Works fine but gets slightly warm during gaming."},
+        {"date": "4 December 2026", "rating": True, "verified": True, "has_photo": False, "text": "Works fine."},
     ]
     res = analyze_reviews(sample)
-    assert res["total_sampled"] == 4
-    assert res["verified_purchase_pct"] == 50.0
+    assert res["total_sampled"] == 5
+    assert res["verified_purchase_pct"] == 60.0
     assert res["photo_review_count"] == 1
-    assert res["burst_7d_max_share"] == 0.75, f"Expected 0.75, got {res['burst_7d_max_share']}"
-    assert res["duplicate_similarity_ratio"] == 0.5, f"Expected 0.5, got {res['duplicate_similarity_ratio']}"
+    assert res["burst_7d_max_share"] == 0.6, f"Expected 0.6, got {res['burst_7d_max_share']}"
+    assert res["duplicate_similarity_ratio"] == 0.4, f"Expected 0.4, got {res['duplicate_similarity_ratio']}"
+    assert len(res["activity_series"]) == 3
+    assert analyze_reviews([])["activity_series"] == []
     print("review_stats.py selftest passed.")
 
 

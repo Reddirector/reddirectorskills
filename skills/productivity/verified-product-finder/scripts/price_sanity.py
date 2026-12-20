@@ -28,8 +28,10 @@ def check_price_sanity(
     threshold_pct: float = -30.0,
 ) -> Dict[str, Any]:
     """Compute market median, percentage deviation, and too-good-to-be-true flag."""
-    valid_prices = [float(p) for p in prices if isinstance(p, (int, float)) and p > 0]
-    if not valid_prices:
+    valid_prices = [
+        float(p) for p in prices if not isinstance(p, bool) and isinstance(p, (int, float)) and p > 0
+    ]
+    if not valid_prices or isinstance(candidate_price, bool) or candidate_price <= 0:
         return {
             "candidate_price": candidate_price,
             "market_median": None,
@@ -55,10 +57,12 @@ def _extract_prices(payload: Any, override_candidate: float | None) -> tuple[flo
     if isinstance(payload, dict):
         cand = override_candidate if override_candidate is not None else float(payload["candidate_price"])
         items = payload.get("marketplace_prices", [])
-        prices = [float(x["price"] if isinstance(x, dict) else x) for x in items]
+        prices = [float(x["price"] if isinstance(x, dict) else x) for x in items if (x.get("price") if isinstance(x, dict) else x) is not None]
         return cand, prices
     if isinstance(payload, list):
-        prices = [float(x["price"] if isinstance(x, dict) else x) for x in payload]
+        prices = [float(x["price"] if isinstance(x, dict) else x) for x in payload if (x.get("price") if isinstance(x, dict) else x) is not None]
+        if not prices and override_candidate is None:
+            return 0.0, []
         cand = override_candidate if override_candidate is not None else prices[0]
         return cand, prices
     raise ValueError("Input JSON must be an object or list.")
@@ -74,6 +78,9 @@ def _selftest() -> None:
     assert suspicious["market_median"] == 2499.0
     assert suspicious["too_good_to_be_true"] is True
     assert suspicious["hard_reject_price_threshold"] is True
+
+    assert check_price_sanity(0.0, [])["market_median"] is None
+    assert _extract_prices([], None) == (0.0, [])
     print("price_sanity.py selftest passed.")
 
 

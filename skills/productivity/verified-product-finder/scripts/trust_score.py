@@ -18,6 +18,13 @@ import sys
 from typing import Any, Dict
 
 
+def _num(val: Any) -> float | None:
+    """Return float if val is a real number (excluding bool), else None."""
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return None
+    return float(val)
+
+
 def score_review_authenticity(review_findings: Dict[str, Any]) -> float:
     """Return the 0-35 review authenticity component score."""
     auth_map = {
@@ -29,12 +36,12 @@ def score_review_authenticity(review_findings: Dict[str, Any]) -> float:
     auth = str(review_findings.get("authenticity", "insufficient data")).strip().lower()
     score = auth_map.get(auth, 10.0)
 
-    burst = review_findings.get("burst_7d_max_share")
-    if isinstance(burst, (int, float)) and burst > 0.30:
+    burst = _num(review_findings.get("burst_7d_max_share"))
+    if burst is not None and burst > 0.30:
         score -= 10.0
 
-    dup = review_findings.get("duplicate_similarity_ratio")
-    if isinstance(dup, (int, float)) and dup >= 0.25:
+    dup = _num(review_findings.get("duplicate_similarity_ratio"))
+    if dup is not None and dup >= 0.25:
         score -= 10.0
 
     if review_findings.get("feature_consistency") is False:
@@ -45,16 +52,14 @@ def score_review_authenticity(review_findings: Dict[str, Any]) -> float:
 
 def score_verified_and_photos(review_findings: Dict[str, Any]) -> float:
     """Return the 0-20 verified-purchase and customer photo evidence score."""
-    verified_pct = review_findings.get("verified_purchase_pct")
-    if isinstance(verified_pct, (int, float)) and verified_pct >= 0:
+    verified_pct = _num(review_findings.get("verified_purchase_pct"))
+    if verified_pct is not None and verified_pct >= 0:
         verified_score = 12.0 * min(verified_pct / 80.0, 1.0)
     else:
         verified_score = 0.0
 
-    photo_count = review_findings.get("photo_review_count")
-    photo_pct = review_findings.get("photo_review_pct")
-    count_val = photo_count if isinstance(photo_count, (int, float)) else 0
-    pct_val = photo_pct if isinstance(photo_pct, (int, float)) else 0.0
+    count_val = _num(review_findings.get("photo_review_count")) or 0.0
+    pct_val = _num(review_findings.get("photo_review_pct")) or 0.0
 
     if count_val >= 10 or pct_val >= 10.0:
         photo_score = 8.0
@@ -78,15 +83,15 @@ def score_seller_credibility(seller_findings: Dict[str, Any]) -> float:
     if fulfilment == "marketplace-fulfilled":
         score += 4.0
 
-    age = seller_findings.get("seller_age_days")
-    if isinstance(age, (int, float)):
+    age = _num(seller_findings.get("seller_age_days"))
+    if age is not None:
         if age >= 365:
             score += 3.0
         elif age >= 90:
             score += 1.5
 
-    rating_pct = seller_findings.get("seller_rating_pct")
-    if isinstance(rating_pct, (int, float)):
+    rating_pct = _num(seller_findings.get("seller_rating_pct"))
+    if rating_pct is not None:
         if rating_pct >= 90.0:
             score += 2.0
         elif rating_pct >= 80.0:
@@ -102,8 +107,8 @@ def score_rating_volume_distribution(
     candidate: Dict[str, Any], review_findings: Dict[str, Any]
 ) -> float:
     """Return the 0-10 rating volume and distribution health score."""
-    rating_count = candidate.get("rating_count")
-    if not isinstance(rating_count, (int, float)) or rating_count < 10:
+    rating_count = _num(candidate.get("rating_count"))
+    if rating_count is None or rating_count < 10:
         vol_score = 0.0
     elif rating_count >= 200:
         vol_score = 6.0
@@ -112,14 +117,14 @@ def score_rating_volume_distribution(
     else:
         vol_score = 2.0
 
-    rating = candidate.get("rating")
+    rating = _num(candidate.get("rating"))
     dist = review_findings.get("rating_distribution") or {}
     if isinstance(dist, dict) and dist:
-        s5 = float(dist.get("5", 0) or 0)
-        s4 = float(dist.get("4", 0) or 0)
-        s3 = float(dist.get("3", 0) or 0)
-        s2 = float(dist.get("2", 0) or 0)
-        s1 = float(dist.get("1", 0) or 0)
+        s5 = _num(dist.get("5") if "5" in dist else dist.get(5)) or 0.0
+        s4 = _num(dist.get("4") if "4" in dist else dist.get(4)) or 0.0
+        s3 = _num(dist.get("3") if "3" in dist else dist.get(3)) or 0.0
+        s2 = _num(dist.get("2") if "2" in dist else dist.get(2)) or 0.0
+        s1 = _num(dist.get("1") if "1" in dist else dist.get(1)) or 0.0
         total = s5 + s4 + s3 + s2 + s1
         if total > 0:
             polarized = ((s5 + s1) / total > 0.80) and ((s2 + s3 + s4) / total < 0.15)
@@ -131,8 +136,8 @@ def score_rating_volume_distribution(
         polarized = False
         middle_healthy = False
 
-    high_low_vol = isinstance(rating, (int, float)) and rating > 4.8 and (
-        not isinstance(rating_count, (int, float)) or rating_count < 100
+    high_low_vol = rating is not None and rating > 4.8 and (
+        rating_count is None or rating_count < 100
     )
 
     if polarized or high_low_vol:
@@ -148,8 +153,8 @@ def score_rating_volume_distribution(
 def score_price_sanity(price_findings: Dict[str, Any]) -> float:
     """Return the 0-10 price sanity score."""
     median = price_findings.get("market_median")
-    dev = price_findings.get("deviation_pct")
-    if median is None or not isinstance(dev, (int, float)):
+    dev = _num(price_findings.get("deviation_pct"))
+    if median is None or dev is None:
         return 6.0
     if -20.0 <= dev <= 15.0:
         return 10.0
@@ -162,8 +167,8 @@ def score_price_sanity(price_findings: Dict[str, Any]) -> float:
 
 def score_return_warranty(seller_findings: Dict[str, Any]) -> float:
     """Return the 0-10 return and warranty policy score."""
-    ret_days = seller_findings.get("return_window_days")
-    if isinstance(ret_days, (int, float)):
+    ret_days = _num(seller_findings.get("return_window_days"))
+    if ret_days is not None:
         if ret_days >= 7:
             ret_score = 5.0
         elif ret_days > 0:
@@ -258,6 +263,9 @@ def _selftest() -> None:
     }
     res_weak = compute_trust_score(weak)
     assert res_weak["total"] < 10.0, f"Expected <10.0, got {res_weak['total']}"
+
+    res_empty = compute_trust_score({"rating": True, "rating_count": False})
+    assert res_empty["total"] == 18.0, f"Expected 18.0, got {res_empty['total']}"
     print("trust_score.py selftest passed.")
 
 
