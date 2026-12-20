@@ -112,36 +112,42 @@ def build_price_chart(
             sections_ascii.append("```text\n" + "\n".join(lines) + "\n```")
 
     if price_history_points:
-        dates = [str(pt.get("date", "?")) for pt in price_history_points]
-        h_prices = [float(pt.get("price", 0) or 0) for pt in price_history_points]
-        max_hp = max(h_prices) if h_prices else 1.0
-        y_max_h = int(max_hp * 1.15) + 1
-        x_dates = ", ".join(f'"{d}"' for d in dates)
-        hp_vals = ", ".join(f"{p:.0f}" if p.is_integer() else f"{p:.2f}" for p in h_prices)
-
-        safe_name_h = product_name[:38].replace('"', "'")
-        sections_mermaid.append(
-            "\n".join(
-                [
-                    "```mermaid",
-                    "xychart-beta",
-                    f'    title "Observed Price History ({currency}): {safe_name_h}"',
-                    f"    x-axis [{x_dates}]",
-                    f'    y-axis "Price ({currency})" 0 --> {y_max_h}',
-                    f"    line [{hp_vals}]",
-                    "```",
-                ]
-            )
-        )
-
-        h_lines = [
-            f"Date       | Price ({currency}) | Trend",
-            "-----------+-------------+--------------------------",
+        valid_hist = [
+            (str(pt.get("date", "?")), float(pt.get("price", 0) or 0))
+            for pt in price_history_points
+            if isinstance(pt.get("price"), (int, float)) and not isinstance(pt.get("price"), bool) and pt.get("price") > 0
         ]
-        for d, p in zip(dates, h_prices):
-            bar = _ascii_bar(p, max_hp)
-            h_lines.append(f"{d:<10} | {p:>11.2f} | {bar}")
-        sections_ascii.append("```text\n" + "\n".join(h_lines) + "\n```")
+        if valid_hist:
+            dates = [d for d, _ in valid_hist]
+            h_prices = [p for _, p in valid_hist]
+            max_hp = max(h_prices)
+            y_max_h = int(max_hp * 1.15) + 1
+            x_dates = ", ".join(f'"{d}"' for d in dates)
+            hp_vals = ", ".join(f"{p:.0f}" if p.is_integer() else f"{p:.2f}" for p in h_prices)
+
+            safe_name_h = " ".join(product_name[:38].replace('"', "'").split())
+            sections_mermaid.append(
+                "\n".join(
+                    [
+                        "```mermaid",
+                        "xychart-beta",
+                        f'    title "Observed Price History ({currency}): {safe_name_h}"',
+                        f"    x-axis [{x_dates}]",
+                        f'    y-axis "Price ({currency})" 0 --> {y_max_h}',
+                        f"    line [{hp_vals}]",
+                        "```",
+                    ]
+                )
+            )
+
+            h_lines = [
+                f"Date       | Price ({currency}) | Trend",
+                "-----------+-------------+--------------------------",
+            ]
+            for d, p in zip(dates, h_prices):
+                bar = _ascii_bar(p, max_hp)
+                h_lines.append(f"{d:<10} | {p:>11.2f} | {bar}")
+            sections_ascii.append("```text\n" + "\n".join(h_lines) + "\n```")
 
     if not sections_mermaid:
         msg = "Could not verify marketplace comparison or price history points."
