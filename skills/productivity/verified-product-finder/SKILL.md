@@ -1,62 +1,48 @@
 ---
 name: verified-product-finder
-description: Verifies physical products before recommending them by inspecting real marketplace listings, latest buyers, purchase volume, top helpful-voted reviews, seller credibility, price graphs, and cheaper well-reviewed alternatives, cross-checked by a Judge sub-agent. Activate when the user asks to find, compare, buy, recommend, or verify a physical product, asks for price/buying graphs, or pastes an Amazon, Flipkart, or other shopping link to check legitimacy. Do NOT activate for services, software, or pure price lookups with no trust question.
+description: Verifies up to 3 physical products per run from real marketplace listings, latest buyers, purchase volume, top helpful-voted reviews, seller credibility, price graphs, and cheaper alternatives, cross-checked by a Judge sub-agent. Activate when the user asks to find, compare, buy, recommend, or verify a physical product, asks for price/buying graphs, or pastes a shopping link. Do NOT activate for services, software, or pure price lookups with no trust question.
 ---
 
 # Verified Product Finder
 
-Verify physical products from primary marketplace listings instead of ranking search snippets. Recommend only products that real buyers have purchased and reviewed, show the evidence (including latest buyers, purchase volume, top helpful-voted reviews, and buying/price graphs), suggest cheaper well-reviewed alternatives, and cross-verify everything through a Judge sub-agent before answering.
+Verify **exactly 3 products per run** from real marketplace pages—never endless search loops.
 
-Use whatever web search, fetch, or browser tools your environment provides. Never fabricate reviews, ratings, prices, URLs, helpful-vote counts, buyer names, or seller details.
+## Hard Run Bounds (Anti-Loop Rule)
+- **3-product cap:** Shortlist and verify **at most 3 products** per run.
+- **1-pass pipeline:** 1 Discovery pass → 1 Verification pass per product → 1 Scoring/Graph pass → 1 Judge pass → Deliver report.
+- **Never loop on blocks:** If a page or review sort is behind login/CAPTCHA, log `"Could not verify"` and move on.
+- **No repeats on follow-ups:** Keep a compact `seen_products` summary (`name`, `url`, `verdict`). On any re-run ("show more", "not satisfied", "more options"), **exclude all `seen_products`** and pick **3 brand-new products** never discussed before.
 
 ## Workflow
 
 ### 1. Intake
-Capture from the user's prompt:
-- **Product type** (or **pasted product URL** from Amazon, Flipkart, or any shopping platform)
-- **Budget** (hard ceiling unless the user says flexible)
-- **Must-have features** (hard filters) and **nice-to-haves** (fit score only)
-- **Graph preference** (include buying-activity & price graphs by default when data exists; emphasize detailed price graphs if requested)
-- **Country** (default: **India** — Amazon.in, Flipkart, Croma, Reliance Digital, and official brand stores)
+Capture (ask at most 2–3 crisp questions only if missing; otherwise state defaults and run):
+- **Budget ceiling** (default: India / INR, hard ceiling unless marked flexible)
+- **Minimum star rating** (e.g., `4★ & above`, `3★ & above`, `5★ only`; default `4★ & above`)
+- **Must-have compatibility/features** (e.g., Android/iOS) or **pasted product URL**
 
-Ask **at most 2 clarifying questions**, and only if essential. Otherwise, state assumptions clearly and proceed.
-
-### 2. Discovery & Cheaper Alternatives
-Follow [`agents/discovery-agent.md`](agents/discovery-agent.md).
-- If a product URL is pasted, open that exact URL first and extract its specs, price, seller, and reviews, then find comparable listings on trusted marketplaces.
-- Collect **exactly 3 candidates** (hard cap per run to avoid endless searching) from trusted marketplaces or official brand sites in [`references/marketplaces.md`](references/marketplaces.md), including at least **1 cheaper similar alternative** with strong ratings for comparison.
-- Never use random blogs, affiliate roundups, ad pages, or unknown stores as primary sources of truth.
+### 2. Discovery (Max 3 Products) — [`agents/discovery-agent.md`](agents/discovery-agent.md)
+- If a URL is pasted, open it first as Candidate 1, then find 2 comparable alternatives (including ≥1 cheaper option) from [`references/marketplaces.md`](references/marketplaces.md).
+- Otherwise, shortlist the **top 3** unseen candidates matching budget and minimum star rating (including ≥1 cheaper option).
 
 ### 3. Deep Verification (Per Candidate)
-Run the three verification roles in parallel (or sequentially if your environment has no sub-agent support, per [`AGENTS.md`](AGENTS.md)):
-1. **Review Analysis** — [`agents/review-analyst-agent.md`](agents/review-analyst-agent.md): inspect latest buyers, purchase volume (`"X+ bought"` if shown), **top 3–4 highest helpful-voted reviews** (positive, negative, mixed) with direct links, and run [`scripts/review_stats.py`](scripts/review_stats.py).
-2. **Seller Verification** — [`agents/seller-verifier-agent.md`](agents/seller-verifier-agent.md): verify seller age, rating, brand authorization, fulfilment, return/warranty, and off-platform payment risks.
-3. **Price Sanity & History** — [`agents/price-checker-agent.md`](agents/price-checker-agent.md): compare across ≥2 trusted marketplaces, capture any visible price history points, and run [`scripts/price_sanity.py`](scripts/price_sanity.py).
+Run in parallel (or sequentially if no sub-agents, per [`AGENTS.md`](AGENTS.md)):
+1. **Reviews** — [`agents/review-analyst-agent.md`](agents/review-analyst-agent.md) + [`scripts/review_stats.py`](scripts/review_stats.py): latest buyers, `"bought in past month"`, **3–4 top helpful-voted reviews** (positive, negative, mixed) with links, and [`references/red-flags.md`](references/red-flags.md).
+2. **Seller** — [`agents/seller-verifier-agent.md`](agents/seller-verifier-agent.md): seller name, age, rating, brand authorization, fulfilment, return/warranty, off-platform payment check.
+3. **Price** — [`agents/price-checker-agent.md`](agents/price-checker-agent.md) + [`scripts/price_sanity.py`](scripts/price_sanity.py): compare ≥2 trusted marketplaces + visible price history points.
 
-### 4. Scoring, Decisions & Graphs
-1. **Score & Decide** per [`agents/scoring-agent.md`](agents/scoring-agent.md), [`references/scoring.md`](references/scoring.md), [`scripts/trust_score.py`](scripts/trust_score.py), and [`DECISIONS.md`](DECISIONS.md).
-2. **Verify Cheaper Alternatives:** Ensure suggested cheaper alternatives pass Hard Rejects and hold at least `Trusted with Caution` (score ≥ 65).
-3. **Build Graphs:** Run [`scripts/graph_builder.py`](scripts/graph_builder.py) to generate Mermaid + ASCII charts for buying/review activity over time and marketplace/historical prices.
+### 4. Score, Decide & Graph
+- Run [`scripts/trust_score.py`](scripts/trust_score.py) per [`references/scoring.md`](references/scoring.md) and [`agents/scoring-agent.md`](agents/scoring-agent.md).
+- Apply [`DECISIONS.md`](DECISIONS.md) (Hard Rejects, Flags, Verdict Tiers).
+- Run [`scripts/graph_builder.py`](scripts/graph_builder.py) for buying-activity and price charts.
 
-### 5. Mandatory Judge Cross-Verification Gate
-Before generating the final user response, run [`agents/judge-verifier-agent.md`](agents/judge-verifier-agent.md).
-- The Judge sub-agent audits every claim, visited URL, score calculation, decision rule, graph data point, top-voted review, and cheaper alternative against observed evidence.
-- If the Judge returns `FAIL`, fix every cited gap before proceeding. Never present an unverified or failed draft to the user.
+### 5. Judge Gate (1 Pass) — [`agents/judge-verifier-agent.md`](agents/judge-verifier-agent.md)
+Cross-verify visited URLs, script math, `DECISIONS.md` rules, top-voted reviews, graph data, and `"Could not verify"` items. Only deliver on `PASS`.
 
-### 6. Report
-Follow [`agents/report-agent.md`](agents/report-agent.md) and [`references/output-template.md`](references/output-template.md).
+### 6. Report — [`agents/report-agent.md`](agents/report-agent.md) & [`references/output-template.md`](references/output-template.md)
+Include the **Compact `seen_products` Summary** at the end so follow-up runs never repeat these 3 products.
 
 ## Honesty Rules
-- **Say "could not verify" instead of guessing.** Never fill missing fields (such as purchase count, buyer names, or price history) with estimates.
-- **Never invent data.** Every price, rating, helpful-vote count, buyer detail, seller name, and URL must come from a page visited in this session.
-- **Never claim a review is genuine with 100% certainty.** Use: `likely genuine`, `mixed`, `suspicious`, or `insufficient data`.
-- **No affiliate-style bias, no checkout/payment entry.**
-- **Respect site access boundaries.** Respect `robots.txt` and site terms; never bypass logins, CAPTCHAs, or paywalls. If a site blocks access, log it in `unverified_items`, report it, and use another trusted source.
-
-## Supporting Files Index
-- Pipeline, handoffs, and JSON schema: [`AGENTS.md`](AGENTS.md)
-- Reject, flag, verdict, and tie-breaker rules: [`DECISIONS.md`](DECISIONS.md)
-- Sub-agent role specs: [`agents/`](agents/)
-- Formulas, red flags, marketplaces, output format: [`references/`](references/)
-- Deterministic Python 3 helpers: [`scripts/`](scripts/)
-- Sample queries and illustration report: [`examples/`](examples/)
+- Say `"Could not verify"` instead of guessing; never invent prices, ratings, buyer names, vote counts, or URLs.
+- Use `likely genuine`, `mixed`, `suspicious`, or `insufficient data`—never claim 100% certainty.
+- Never bypass logins, CAPTCHAs, or paywalls; never complete checkout or enter payment details.

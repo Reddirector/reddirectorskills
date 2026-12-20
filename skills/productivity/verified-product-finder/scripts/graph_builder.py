@@ -39,11 +39,12 @@ def build_buying_activity_chart(
     ver_vals = ", ".join(str(v) for v in verified)
     y_max = max(5, int(max_val * 1.2) + 1)
 
+    safe_name = product_name[:48].replace('"', "'")
     mermaid = "\n".join(
         [
             "```mermaid",
             "xychart-beta",
-            f'    title "Buying & Review Activity: {product_name[:48]}"',
+            f'    title "Buying & Review Activity: {safe_name}"',
             f"    x-axis [{x_labels}]",
             f'    y-axis "Reviews / Verified Buys" 0 --> {y_max}',
             f"    bar [{total_vals}]",
@@ -80,12 +81,13 @@ def build_price_chart(
         x_labels = ", ".join(f'"{lbl}"' for lbl in labels)
         p_vals = ", ".join(f"{p:.0f}" if p.is_integer() else f"{p:.2f}" for p in prices)
 
+        safe_name = product_name[:40].replace('"', "'")
         sections_mermaid.append(
             "\n".join(
                 [
                     "```mermaid",
                     "xychart-beta",
-                    f'    title "Marketplace Prices ({currency}): {product_name[:40]}"',
+                    f'    title "Marketplace Prices ({currency}): {safe_name}"',
                     f"    x-axis [{x_labels}]",
                     f'    y-axis "Price ({currency})" 0 --> {y_max}',
                     f"    bar [{p_vals}]",
@@ -111,12 +113,13 @@ def build_price_chart(
         x_dates = ", ".join(f'"{d}"' for d in dates)
         hp_vals = ", ".join(f"{p:.0f}" if p.is_integer() else f"{p:.2f}" for p in h_prices)
 
+        safe_name_h = product_name[:38].replace('"', "'")
         sections_mermaid.append(
             "\n".join(
                 [
                     "```mermaid",
                     "xychart-beta",
-                    f'    title "Observed Price History ({currency}): {product_name[:38]}"',
+                    f'    title "Observed Price History ({currency}): {safe_name_h}"',
                     f"    x-axis [{x_dates}]",
                     f'    y-axis "Price ({currency})" 0 --> {y_max_h}',
                     f"    line [{hp_vals}]",
