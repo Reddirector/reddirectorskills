@@ -74,36 +74,42 @@ def build_price_chart(
     sections_ascii: List[str] = []
 
     if compared_prices:
-        labels = [str(item.get("marketplace", "?")) for item in compared_prices]
-        prices = [float(item.get("price", 0) or 0) for item in compared_prices]
-        max_p = max(prices) if prices else 1.0
-        y_max = int(max_p * 1.15) + 1
-        x_labels = ", ".join(f'"{lbl}"' for lbl in labels)
-        p_vals = ", ".join(f"{p:.0f}" if p.is_integer() else f"{p:.2f}" for p in prices)
-
-        safe_name = product_name[:40].replace('"', "'")
-        sections_mermaid.append(
-            "\n".join(
-                [
-                    "```mermaid",
-                    "xychart-beta",
-                    f'    title "Marketplace Prices ({currency}): {safe_name}"',
-                    f"    x-axis [{x_labels}]",
-                    f'    y-axis "Price ({currency})" 0 --> {y_max}',
-                    f"    bar [{p_vals}]",
-                    "```",
-                ]
-            )
-        )
-
-        lines = [
-            f"Marketplace      | Price ({currency}) | Chart",
-            "-----------------+-------------+--------------------------",
+        valid_cmp = [
+            (str(item.get("marketplace", "?")), float(item.get("price", 0) or 0))
+            for item in compared_prices
+            if isinstance(item.get("price"), (int, float)) and not isinstance(item.get("price"), bool) and item.get("price") > 0
         ]
-        for lbl, p in zip(labels, prices):
-            bar = _ascii_bar(p, max_p)
-            lines.append(f"{lbl:<16} | {p:>11.2f} | {bar}")
-        sections_ascii.append("```text\n" + "\n".join(lines) + "\n```")
+        if valid_cmp:
+            labels = [lbl for lbl, _ in valid_cmp]
+            prices = [p for _, p in valid_cmp]
+            max_p = max(prices)
+            y_max = int(max_p * 1.15) + 1
+            x_labels = ", ".join(f'"{lbl}"' for lbl in labels)
+            p_vals = ", ".join(f"{p:.0f}" if p.is_integer() else f"{p:.2f}" for p in prices)
+
+            safe_name = " ".join(product_name[:40].replace('"', "'").split())
+            sections_mermaid.append(
+                "\n".join(
+                    [
+                        "```mermaid",
+                        "xychart-beta",
+                        f'    title "Marketplace Prices ({currency}): {safe_name}"',
+                        f"    x-axis [{x_labels}]",
+                        f'    y-axis "Price ({currency})" 0 --> {y_max}',
+                        f"    bar [{p_vals}]",
+                        "```",
+                    ]
+                )
+            )
+
+            lines = [
+                f"Marketplace      | Price ({currency}) | Chart",
+                "-----------------+-------------+--------------------------",
+            ]
+            for lbl, p in zip(labels, prices):
+                bar = _ascii_bar(p, max_p)
+                lines.append(f"{lbl:<16} | {p:>11.2f} | {bar}")
+            sections_ascii.append("```text\n" + "\n".join(lines) + "\n```")
 
     if price_history_points:
         dates = [str(pt.get("date", "?")) for pt in price_history_points]

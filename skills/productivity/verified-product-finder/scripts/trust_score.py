@@ -23,7 +23,7 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 from graph_builder import build_all_graphs
-from price_sanity import check_price_sanity
+from price_sanity import _parse_price, check_price_sanity
 from review_stats import analyze_reviews
 
 
@@ -225,12 +225,13 @@ def evaluate_decisions(candidate: Dict[str, Any], trust_total: float) -> Dict[st
         hard_rejects.append("HR-3: Review burst (>50% of dated reviews within 7 days).")
     if seller_age is not None and seller_age < 90 and seller_findings.get("brand_authorized") is False:
         hard_rejects.append("HR-4: Seller newer than 90 days with no brand authorization.")
+    ver_cnt = _num(review_findings.get("verified_review_count"))
     if (
         review_findings.get("stock_or_ai_only_images") is True
         and (photo_cnt is None or photo_cnt == 0)
-        and (ver_pct is not None and ver_pct < 20.0)
+        and ((ver_pct is not None and ver_pct < 20.0) or (ver_cnt is not None and ver_cnt < 5))
     ):
-        hard_rejects.append("HR-5: Stock/AI-only images with 0 customer photos and <20% verified purchases.")
+        hard_rejects.append("HR-5: Stock/AI-only images with 0 customer photos and weak verified-purchase proof.")
     if seller_findings.get("off_platform_payment_requested") is True:
         hard_rejects.append("HR-6: Off-platform payment requested.")
     if review_findings.get("spec_mismatch") is True:
@@ -283,11 +284,11 @@ def hydrate_candidate(candidate: Dict[str, Any]) -> Dict[str, Any]:
         stats["authenticity"] = hydrated.get("authenticity", "mixed")
         hydrated["review_findings"] = stats
     if "marketplace_prices" in hydrated and not hydrated.get("price_findings"):
-        cand_price = _num(hydrated.get("price")) or 0.0
+        cand_price = _parse_price(hydrated.get("price")) or 0.0
         prices = [
-            float(x["price"] if isinstance(x, dict) else x)
+            p
             for x in hydrated["marketplace_prices"]
-            if (x.get("price") if isinstance(x, dict) else x) is not None
+            if (p := _parse_price(x["price"] if isinstance(x, dict) else x)) is not None
         ]
         ps = check_price_sanity(cand_price, prices)
         ps["compared_prices"] = hydrated["marketplace_prices"]

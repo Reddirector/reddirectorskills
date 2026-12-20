@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from datetime import datetime, timedelta
@@ -23,11 +24,16 @@ from typing import Any, Dict, List
 def _parse_date(date_str: Any) -> datetime | None:
     if not isinstance(date_str, str) or not date_str.strip():
         return None
-    s = date_str.strip()
+    m = re.search(
+        r"(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}-\d{2}-\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})",
+        date_str.strip(),
+    )
+    if not m:
+        return None
+    s = m.group(1)
     for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d %B %Y", "%d %b %Y"):
         try:
-            target = s[:10] if fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y") else s
-            return datetime.strptime(target, fmt)
+            return datetime.strptime(s, fmt)
         except ValueError:
             continue
     return None
@@ -136,7 +142,7 @@ def _selftest() -> None:
         {"date": "2026-10-02", "rating": 5, "verified": False, "has_photo": False, "text": "Best product ever, nice quality and fast delivery!"},
         {"date": "2026-10-03", "rating": 5, "verified": False, "has_photo": False, "text": "Best product ever, nice quality and fast delivery."},
         {"date": "2026-11-15", "rating": 3, "verified": True, "has_photo": False, "text": "Works fine but gets slightly warm during gaming."},
-        {"date": "4 December 2026", "rating": True, "verified": True, "has_photo": False, "text": "Works fine."},
+        {"date": "Reviewed in India on 4 December 2026", "rating": True, "verified": True, "has_photo": False, "text": "Works fine."},
     ]
     res = analyze_reviews(sample)
     assert res["total_sampled"] == 5
