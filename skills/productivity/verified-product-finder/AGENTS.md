@@ -1,53 +1,52 @@
 # Agent Pipeline & Coordination (`AGENTS.md`)
 
-This document defines the multi-agent architecture, handoff schema, parallelization rules, single-agent fallback, and global evidence rules for `verified-product-finder`.
+This document defines the multi-agent architecture, handoff schema, parallelization rules, single-agent fallback, Judge verification gate, and global evidence rules for `verified-product-finder`.
 
 ## Pipeline Overview
 
 ```
-User Query
+User Query / Pasted Product URL
    │
    ▼
 [1. Coordinator / Intake]
    │
    ▼
-[2. Discovery Agent]  ──(5–8 candidate JSON records)──┐
-                                                      │
-   ┌──────────────────────────────────────────────────┘
+[2. Discovery Agent]  ──(5–8 candidates + 2–3 cheaper alternatives)──┐
+                                                                      │
+   ┌──────────────────────────────────────────────────────────────────┘
    ▼ (Per candidate, run 3 verifiers in parallel)
-   ├──► [3a. Review Analyst Agent]
-   ├──► [3b. Seller Verifier Agent]
-   └──► [3c. Price Checker Agent]
+   ├──► [3a. Review Analyst Agent]   (latest buyers, bought count, top-voted reviews, stats)
+   ├──► [3b. Seller Verifier Agent]  (seller age, rating, auth, fulfilment, policy)
+   └──► [3c. Price Checker Agent]    (cross-marketplace prices + price history points)
    │
    ▼ (Merged candidate JSON records)
-[4. Scoring Agent] ──(trust_score.py + DECISIONS.md)──► [5. Report Agent]
+[4. Scoring Agent] ──(trust_score.py + DECISIONS.md + graph_builder.py)──┐
+                                                                         │
+   ┌─────────────────────────────────────────────────────────────────────┘
+   ▼
+[5. Judge Verifier Agent] ──(PASS / FAIL audit against benchmarks & evidence)
+   │ (only on PASS)
+   ▼
+[6. Report Agent] ──► Final User Report
 ```
 
 ## Roles & Handoffs
 
 | Role | Spec File | Input | Output Added to Record | Runs In Parallel? |
 | :--- | :--- | :--- | :--- | :--- |
-| **Discovery** | [`agents/discovery-agent.md`](agents/discovery-agent.md) | User intake constraints, [`references/marketplaces.md`](references/marketplaces.md) | Initial candidate records (`name`, `url`, `marketplace`, `price`, `currency`, `rating`, `rating_count`, `seller`) | Sequential (first) |
-| **Review Analyst** | [`agents/review-analyst-agent.md`](agents/review-analyst-agent.md) | Candidate `url`, [`references/red-flags.md`](references/red-flags.md), [`scripts/review_stats.py`](scripts/review_stats.py) | `review_findings`, `unverified_items` | **Yes** (with Seller & Price per candidate) |
+| **Discovery** | [`agents/discovery-agent.md`](agents/discovery-agent.md) | User intake constraints or pasted URL, [`references/marketplaces.md`](references/marketplaces.md) | Initial candidate records + `cheaper_alternatives` candidates | Sequential (first) |
+| **Review Analyst** | [`agents/review-analyst-agent.md`](agents/review-analyst-agent.md) | Candidate `url`, [`references/red-flags.md`](references/red-flags.md), [`scripts/review_stats.py`](scripts/review_stats.py) | `review_findings` (incl. `purchase_signals`, `latest_buyers`, `top_voted_reviews`), `unverified_items` | **Yes** (with Seller & Price per candidate) |
 | **Seller Verifier** | [`agents/seller-verifier-agent.md`](agents/seller-verifier-agent.md) | Candidate `url`, `seller`, `marketplace` | `seller_findings`, `unverified_items` | **Yes** (with Review & Price per candidate) |
-| **Price Checker** | [`agents/price-checker-agent.md`](agents/price-checker-agent.md) | Candidate `name`, `price`, `currency`, [`scripts/price_sanity.py`](scripts/price_sanity.py) | `price_findings`, `unverified_items` | **Yes** (with Review & Seller per candidate) |
-| **Scoring** | [`agents/scoring-agent.md`](agents/scoring-agent.md) | Completed candidate records, [`references/scoring.md`](references/scoring.md), [`DECISIONS.md`](DECISIONS.md), [`scripts/trust_score.py`](scripts/trust_score.py) | `trust_score`, `fit_score`, `final_rank_score`, `flags`, `verdict`, `reject_reasons` | Sequential (after all 3 verifiers) |
-| **Report** | [`agents/report-agent.md`](agents/report-agent.md) | Scored & decided records, [`references/output-template.md`](references/output-template.md) | Final user-facing Markdown report | Sequential (last) |
+| **Price Checker** | [`agents/price-checker-agent.md`](agents/price-checker-agent.md) | Candidate `name`, `price`, `currency`, [`scripts/price_sanity.py`](scripts/price_sanity.py) | `price_findings` (incl. `price_history_points`), `unverified_items` | **Yes** (with Review & Seller per candidate) |
+| **Scoring** | [`agents/scoring-agent.md`](agents/scoring-agent.md) | Completed records, [`references/scoring.md`](references/scoring.md), [`DECISIONS.md`](DECISIONS.md), [`scripts/trust_score.py`](scripts/trust_score.py), [`scripts/graph_builder.py`](scripts/graph_builder.py) | `trust_score`, `fit_score`, `final_rank_score`, `flags`, `verdict`, `reject_reasons`, `graphs` | Sequential (after all 3 verifiers) |
+| **Judge Verifier** | [`agents/judge-verifier-agent.md`](agents/judge-verifier-agent.md) | All scored records, evidence log, `DECISIONS.md`, `references/scoring.md` | `judge_audit` (`status: PASS | FAIL`, checked benchmarks, gaps) | Sequential (mandatory gate before Report) |
+| **Report** | [`agents/report-agent.md`](agents/report-agent.md) | Judge-approved records, [`references/output-template.md`](references/output-template.md) | Final user-facing Markdown report with graphs & links | Sequential (last, only after Judge `PASS`) |
 
 ## Single-Agent Fallback
 
-If the host agent environment does not support spawning sub-agents (or parallel tool calls are unavailable), the single agent **must execute each role sequentially as phases** in the exact order above:
-1. Phase 1: Intake
-2. Phase 2: Discovery (collect 5–8 candidates)
-3. Phase 3: For each candidate, run Review Analysis → Seller Verification → Price Check
-4. Phase 4: Scoring & Decisions (`scripts/trust_score.py` + `DECISIONS.md`)
-5. Phase 5: Report generation (`references/output-template.md`)
-
-Do not skip any role's checklist or "Never do" constraints when running in single-agent mode.
+If the host agent environment does not support spawning sub-agents (or parallel tool calls are unavailable), execute each role sequentially as phases in the exact order above—including **Phase 5 (Judge Self-Audit)** using [`agents/judge-verifier-agent.md`](agents/judge-verifier-agent.md) before writing the final report.
 
 ## Shared JSON Candidate Record
-
-Every role reads and enriches the same JSON structure per candidate:
 
 ```json
 {
@@ -59,8 +58,38 @@ Every role reads and enriches the same JSON structure per candidate:
   "rating": 4.3,
   "rating_count": 1240,
   "seller": "Appario Retail Private Ltd",
+  "is_cheaper_alternative": false,
   "review_findings": {
-    "authenticity": "likely genuine | mixed | suspicious | insufficient data",
+    "authenticity": "likely genuine",
+    "purchase_signals": {
+      "bought_count_label": "1K+ bought in past month",
+      "latest_buyers": [
+        {
+          "buyer": "Rahul S.",
+          "date": "2026-12-16",
+          "rating": 5,
+          "verified": true,
+          "variant": "Black / 20000mAh"
+        }
+      ],
+      "activity_series": [
+        {"period": "2026-10", "review_count": 14, "verified_count": 12},
+        {"period": "2026-11", "review_count": 19, "verified_count": 16},
+        {"period": "2026-12", "review_count": 11, "verified_count": 10}
+      ]
+    },
+    "top_voted_reviews": [
+      {
+        "reviewer": "Ananya M.",
+        "rating": 5,
+        "helpful_votes": 142,
+        "verified": true,
+        "date": "2026-11-18",
+        "sentiment": "positive",
+        "summary": "Delivered 3 full phone charges with 22.5W PD confirmed on USB meter.",
+        "review_url": "https://www.amazon.in/gp/customer-reviews/EXAMPLE1"
+      }
+    ],
     "verified_purchase_pct": 82.0,
     "photo_review_pct": 14.5,
     "photo_review_count": 18,
@@ -90,10 +119,15 @@ Every role reads and enriches the same JSON structure per candidate:
       {"marketplace": "Amazon.in", "price": 2499.0, "url": "https://..."},
       {"marketplace": "Flipkart", "price": 2599.0, "url": "https://..."}
     ],
+    "price_history_points": [
+      {"date": "2026-10-20", "price": 2699.0},
+      {"date": "2026-11-20", "price": 2549.0},
+      {"date": "2026-12-20", "price": 2499.0}
+    ],
     "market_median": 2549.0,
     "deviation_pct": -1.96,
     "too_good_to_be_true": false,
-    "price_history_note": "Steady between 2399 and 2699 over 30 days",
+    "price_history_note": "Steady between 2499 and 2699 over 60 days",
     "taxes_included": true
   },
   "trust_score": {
@@ -112,6 +146,20 @@ Every role reads and enriches the same JSON structure per candidate:
   "flags": [],
   "reject_reasons": [],
   "verdict": "Highly Trusted",
+  "graphs": {
+    "buying_activity_chart": "...",
+    "price_chart": "..."
+  },
+  "judge_audit": {
+    "status": "PASS",
+    "verified_benchmarks": [
+      "All URLs visited in session",
+      "trust_score.py output matches breakdown",
+      "DECISIONS.md rules HR-1..HR-7 and FL-1..FL-7 checked",
+      "Top-voted reviews and graph points match observed listing data"
+    ],
+    "gaps_found": []
+  },
   "unverified_items": [
     "Could not verify long-term durability beyond 6 months"
   ]
@@ -120,7 +168,7 @@ Every role reads and enriches the same JSON structure per candidate:
 
 ## Global Rules
 
-1. **Evidence required for every claim.** Every praise, complaint, seller age, price, and flag must trace back to a page or tool output observed in the current run.
-2. **Visited links only.** Every `url` in the candidate record and final report must be a URL the agent actually opened and read — never reconstructed from memory or search snippets alone.
-3. **Audit trail.** Log both what was checked (e.g., `"Sorted by Most Recent and Most Critical, read 25 reviews"`) and what could not be checked (e.g., `"Could not verify seller age: hidden behind login"` -> append to `unverified_items`).
-4. **No cross-contamination.** Never copy findings from one product variant or seller onto another without verifying the exact listing URL.
+1. **Evidence required for every claim.** Every praise, complaint, buyer name, bought count, helpful-vote count, graph point, seller age, price, and flag must trace back to a page or tool output observed in the current run.
+2. **Visited links only.** Every `url` and `review_url` in the candidate record and final report must be a URL the agent actually opened and read—never reconstructed from memory or search snippets alone.
+3. **Audit trail.** Log both what was checked and what could not be checked (`unverified_items`).
+4. **Judge sign-off required.** Do not deliver the final report until the Judge Verifier Agent returns `PASS`.

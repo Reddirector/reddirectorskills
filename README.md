@@ -89,11 +89,12 @@ To update, run `npx skills@latest update`, and re-run `add` to pick up new skill
 
 **The Fix** is [`verified-product-finder`](./skills/productivity/verified-product-finder/SKILL.md):
 
-- Opens real listings on trusted marketplaces ([`marketplaces.md`](./skills/productivity/verified-product-finder/references/marketplaces.md)) instead of trusting search snippets.
+- Opens real listings (including pasted Amazon, Flipkart, or other shopping URLs) on trusted marketplaces ([`marketplaces.md`](./skills/productivity/verified-product-finder/references/marketplaces.md)) instead of trusting search snippets.
+- Tracks **latest buyers**, **purchase volume**, and **top helpful-voted reviews** (positive, negative, and mixed) with direct links.
 - Runs parallel **Review Analysis**, **Seller Verification**, and **Price Sanity** checks ([`AGENTS.md`](./skills/productivity/verified-product-finder/AGENTS.md)), with a sequential single-agent fallback.
-- Applies deterministic **Hard Reject**, **Flag**, and **Verdict Tier** rules ([`DECISIONS.md`](./skills/productivity/verified-product-finder/DECISIONS.md)).
-- Scores listings transparently with Python 3 stdlib scripts ([`trust_score.py`](./skills/productivity/verified-product-finder/scripts/trust_score.py), [`review_stats.py`](./skills/productivity/verified-product-finder/scripts/review_stats.py), [`price_sanity.py`](./skills/productivity/verified-product-finder/scripts/price_sanity.py)).
-- Reports `"Could not verify"` honestly whenever data is missing or blocked.
+- Generates **buying-activity and price graphs** ([`graph_builder.py`](./skills/productivity/verified-product-finder/scripts/graph_builder.py)) and surfaces **cheaper well-reviewed alternatives**.
+- Applies deterministic **Hard Reject**, **Flag**, and **Verdict Tier** rules ([`DECISIONS.md`](./skills/productivity/verified-product-finder/DECISIONS.md)) and scores listings with Python 3 stdlib scripts ([`trust_score.py`](./skills/productivity/verified-product-finder/scripts/trust_score.py), [`review_stats.py`](./skills/productivity/verified-product-finder/scripts/review_stats.py), [`price_sanity.py`](./skills/productivity/verified-product-finder/scripts/price_sanity.py)).
+- Cross-verifies every benchmark and URL through a mandatory **Judge Verifier sub-agent** ([`judge-verifier-agent.md`](./skills/productivity/verified-product-finder/agents/judge-verifier-agent.md)) before delivering the report, and reports `"Could not verify"` honestly whenever data is missing.
 
 ## Reference
 
