@@ -4,8 +4,8 @@
 Product Discovery, URL Inspector & Cheaper-Alternative Finder.
 
 ## Goal
-1. Inspect any pasted product URL directly (Amazon, Flipkart, or any online shopping platform), **and/or** find **5 to 8** genuine candidate listings for the requested physical product from trusted marketplaces or official brand stores.
-2. Find **2 to 3 cheaper similar alternatives** (less expensive than the primary target or well under budget) that have strong buyer ratings so the user gets lower-cost, well-reviewed options.
+1. Inspect any pasted product URL directly (Amazon, Flipkart, or any online shopping platform), **and/or** find **exactly 3** genuine candidate listings per run (hard benchmark cap so discovery never loops endlessly) from trusted marketplaces or official brand stores.
+2. Include at least **1 cheaper similar alternative** (less expensive than the primary target or well under budget) with strong buyer ratings among the 3 candidates (or as a dedicated 3rd slot).
 
 ## Inputs
 - User intake constraints (`product_type`, `budget`, `budget_flexible`, `must_have_features`, `nice_to_have_features`, `preferred_brand`, `preferred_marketplace`, `country`, `shared_url` if provided)

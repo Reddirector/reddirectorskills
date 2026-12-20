@@ -11,7 +11,7 @@ User Query / Pasted Product URL
 [1. Coordinator / Intake]
    │
    ▼
-[2. Discovery Agent]  ──(5–8 candidates + 2–3 cheaper alternatives)──┐
+[2. Discovery Agent]  ──(max 3 candidates per run, incl. ≥1 cheaper alternative)──┐
                                                                       │
    ┌──────────────────────────────────────────────────────────────────┘
    ▼ (Per candidate, run 3 verifiers in parallel)

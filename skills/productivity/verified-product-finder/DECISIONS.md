@@ -61,10 +61,10 @@ When two surviving candidates have the same `final_rank_score` (within `0.5` poi
 
 ## 5. Escalation Rule
 
-- After running discovery (5–8 candidates) and applying Hard Rejects + User Hard Filters:
-  - If **3 or more** candidates survive → proceed to Report.
-  - If **fewer than 3** candidates survive → widen discovery **once** to additional trusted marketplaces from [`references/marketplaces.md`](references/marketplaces.md) (or official brand stores not yet checked).
-  - If **still fewer than 3** survive after the second pass → do **not** lower the bar or include `Do Not Buy` items as recommendations. Report the surviving items (even if 0, 1, or 2) and explain honestly why the pool was narrow.
+- After running discovery (**max 3 candidates per run**; hard benchmark cap) and applying Hard Rejects + User Hard Filters:
+  - If **2 or more** candidates survive → proceed to Report.
+  - If **fewer than 2** candidates survive → widen discovery **once** (up to 3 replacement candidates max) to additional trusted marketplaces from [`references/marketplaces.md`](references/marketplaces.md).
+  - If **still fewer than 2** survive after the second pass → do **not** lower the bar or include `Do Not Buy` items as recommendations. Report the surviving items (even if 0 or 1) and explain honestly why the pool was narrow.
 
 ---
 

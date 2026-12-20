@@ -24,7 +24,7 @@ Ask **at most 2 clarifying questions**, and only if essential. Otherwise, state 
 ### 2. Discovery & Cheaper Alternatives
 Follow [`agents/discovery-agent.md`](agents/discovery-agent.md).
 - If a product URL is pasted, open that exact URL first and extract its specs, price, seller, and reviews, then find comparable listings on trusted marketplaces.
-- Collect **5 to 8 candidates** from trusted marketplaces or official brand sites in [`references/marketplaces.md`](references/marketplaces.md), including **2–3 cheaper similar alternatives** with strong ratings for comparison.
+- Collect **exactly 3 candidates** (hard cap per run to avoid endless searching) from trusted marketplaces or official brand sites in [`references/marketplaces.md`](references/marketplaces.md), including at least **1 cheaper similar alternative** with strong ratings for comparison.
 - Never use random blogs, affiliate roundups, ad pages, or unknown stores as primary sources of truth.
 
 ### 3. Deep Verification (Per Candidate)
